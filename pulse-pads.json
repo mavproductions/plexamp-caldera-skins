@@ -1,9 +1,9 @@
 {
  "format": 0,
  "name": "Pulse Pads",
- "program": "state float clock, last, period, conf, phase;\nstate float hold;\nout float volShow, lo, md, hi, stepNow, lock, bpm;\nvoid main() {\n    if (skin.changed(volume)) { hold = 1.5; }\n    hold = max(hold - realDt, 0.0);\n    volShow = hold > 0.0 ? 1.0 : 0.0;\n    clock += dt;\n    lo = skin.decay(bass_beat ? 1.0 : 0.0, 0.86);\n    md = skin.decay(mid_beat ? 1.0 : 0.0, 0.84);\n    hi = skin.decay(treb_beat ? 1.0 : 0.0, 0.80);\n    if (skin.changed(artId)) { conf = 0.0; }\n    if (period > 0.0) { phase = mod(phase + dt / period, 16.0); }\n    float gap = clock - last;\n    if (bass_beat && gap > 0.25) {\n        last = clock;\n        if (gap < 2.0) {\n            float g = gap;\n            if (g > 0.70) { g = g * 0.5; }\n            if (g > 0.70) { g = g * 0.5; }\n            if (g < 0.35) { g = g * 2.0; }\n            if (period > 0.0 && abs(g - period) < 0.08 * period) {\n                period = mix(period, g, 0.15);\n                conf = min(conf + 1.0, 8.0);\n            } else {\n                conf = max(conf - 1.0, 0.0);\n                if (conf < 1.0) { period = g; }\n            }\n            if (conf >= 4.0) { phase = mod(phase - 0.3 * (phase - floor(phase + 0.5)), 16.0); }\n        }\n    }\n    lock = conf >= 4.0 && playing ? 1.0 : 0.0;\n    stepNow = floor(phase);\n    bpm = period > 0.0 ? 60.0 / period : 0.0;\n}",
+ "program": "state float showQ;\nout float slide;\nstate float clock, last, period, conf, phase;\nstate float hold;\nout float volShow, lo, md, hi, stepNow, lock, bpm;\nvoid main() {\n    slide = skin.ease(showQ, 10.0);\n    if (skin.changed(volume)) { hold = 1.5; }\n    hold = max(hold - realDt, 0.0);\n    volShow = hold > 0.0 ? 1.0 : 0.0;\n    clock += dt;\n    lo = skin.decay(bass_beat ? 1.0 : 0.0, 0.86);\n    md = skin.decay(mid_beat ? 1.0 : 0.0, 0.84);\n    hi = skin.decay(treb_beat ? 1.0 : 0.0, 0.80);\n    if (skin.changed(artId)) { conf = 0.0; }\n    if (period > 0.0) { phase = mod(phase + dt / period, 16.0); }\n    float gap = clock - last;\n    if (bass_beat && gap > 0.25) {\n        last = clock;\n        if (gap < 2.0) {\n            float g = gap;\n            if (g > 0.70) { g = g * 0.5; }\n            if (g > 0.70) { g = g * 0.5; }\n            if (g < 0.35) { g = g * 2.0; }\n            if (period > 0.0 && abs(g - period) < 0.08 * period) {\n                period = mix(period, g, 0.15);\n                conf = min(conf + 1.0, 8.0);\n            } else {\n                conf = max(conf - 1.0, 0.0);\n                if (conf < 1.0) { period = g; }\n            }\n            if (conf >= 4.0) { phase = mod(phase - 0.3 * (phase - floor(phase + 0.5)), 16.0); }\n        }\n    }\n    lock = conf >= 4.0 && playing ? 1.0 : 0.0;\n    stepNow = floor(phase);\n    bpm = period > 0.0 ? 60.0 / period : 0.0;\n}",
  "shaders": {
-  "lcd": "uniform shader image; half4 main(float2 p) { float2 c = floor(p / 2.0); half4 s = image.eval(c * 2.0 + 1.0); float l = dot(float3(s.rgb), float3(0.299, 0.587, 0.114)); float t = mod(c.x * 2.0 + c.y * 3.0, 4.0) / 4.0 + 0.125; return half4(half3(mix(float3(0.063, 0.082, 0.059), float3(0.788, 0.847, 0.741), step(t, l))), 1.0); }"
+  "lcd": "uniform shader image; half4 main(float2 p) { float2 c = floor(p); half4 s = image.eval(c + 0.5); float l = dot(float3(s.rgb), float3(0.299, 0.587, 0.114)); l = mix(l, smoothstep(0.0, 1.0, l), 0.35); float t = (mod(2.0 * mod(c.x, 2.0) + 3.0 * mod(c.y, 2.0), 4.0) + 0.5) / 4.0; float v = clamp(floor(l * 11.0 + t) / 11.0, 0.0, 1.0); return half4(half3(mix(float3(0.063, 0.082, 0.059), float3(0.788, 0.847, 0.741), v)), 1.0); }"
  },
  "landscape": "root",
  "root": {
@@ -64,8 +64,8 @@
             "type": "art",
             "shader": "lcd",
             "style": {
-             "width": 64,
-             "height": 64
+             "width": 80,
+             "height": 80
             }
            },
            {
@@ -516,6 +516,49 @@
           }
          }
         ]
+       },
+       {
+        "type": "dial",
+        "motion": "vertical",
+        "detent": 12,
+        "targets": [
+         "var:showQ"
+        ],
+        "min": 0,
+        "max": 1,
+        "style": {
+         "width": 56,
+         "height": 44,
+         "alignItems": "center",
+         "justifyContent": "center"
+        },
+        "children": [
+         {
+          "type": "button",
+          "action": "flip:showQ",
+          "label": "Show or hide queue",
+          "haptic": "tap",
+          "fill": "#2b2845",
+          "stroke": "#6a6594",
+          "strokeWidth": 1,
+          "radius": 10,
+          "style": {
+           "width": 56,
+           "height": 36,
+           "alignItems": "center",
+           "justifyContent": "center"
+          },
+          "children": [
+           {
+            "type": "text",
+            "text": "Queue",
+            "size": 12,
+            "color": "#f4f1ff",
+            "lines": 1
+           }
+          ]
+         }
+        ]
        }
       ]
      }
@@ -739,6 +782,183 @@
     ],
     "contain": true,
     "containAlign": "center"
+   },
+   {
+    "type": "box",
+    "style": {
+     "position": "absolute",
+     "right": 0,
+     "bottom": 0,
+     "width": "100%",
+     "height": "72%",
+     "padding": 10,
+     "gap": 6
+    },
+    "children": [
+     {
+      "type": "box",
+      "style": {
+       "flexDirection": "row",
+       "justifyContent": "space-between",
+       "alignItems": "center"
+      },
+      "children": [
+       {
+        "type": "text",
+        "text": "Play queue",
+        "size": 15,
+        "color": "#f4f1ff",
+        "lines": 1,
+        "weight": "600"
+       },
+       {
+        "type": "dial",
+        "motion": "vertical",
+        "detent": 12,
+        "targets": [
+         "var:showQ"
+        ],
+        "min": 0,
+        "max": 1,
+        "style": {
+         "width": 68,
+         "height": 44,
+         "alignItems": "center",
+         "justifyContent": "center"
+        },
+        "children": [
+         {
+          "type": "button",
+          "action": "flip:showQ",
+          "label": "Hide queue",
+          "haptic": "tap",
+          "fill": "#2b2845",
+          "stroke": "#6a6594",
+          "strokeWidth": 1,
+          "radius": 10,
+          "style": {
+           "width": 68,
+           "height": 36,
+           "alignItems": "center",
+           "justifyContent": "center"
+          },
+          "children": [
+           {
+            "type": "text",
+            "text": "Hide",
+            "size": 12,
+            "color": "#f4f1ff",
+            "lines": 1
+           }
+          ]
+         }
+        ]
+       }
+      ]
+     },
+     {
+      "type": "box",
+      "style": {
+       "flex": 1,
+       "minHeight": 0
+      },
+      "children": [
+       {
+        "type": "repeat",
+        "of": "queue",
+        "from": -1,
+        "count": 7,
+        "item": {
+         "type": "button",
+         "action": "play",
+         "label": "Play",
+         "style": {},
+         "children": [
+          {
+           "type": "box",
+           "style": {
+            "flexDirection": "row",
+            "gap": 10,
+            "height": 44,
+            "alignItems": "center",
+            "paddingHorizontal": 6
+           },
+           "children": [
+            {
+             "type": "art",
+             "image": "item",
+             "radius": 3,
+             "style": {
+              "width": 34,
+              "height": 34
+             }
+            },
+            {
+             "type": "box",
+             "style": {
+              "flex": 1,
+              "minWidth": 0
+             },
+             "children": [
+              {
+               "type": "text",
+               "text": "{item.title}",
+               "size": 14,
+               "color": "#f4f1ff",
+               "lines": 1,
+               "current": {
+                "color": "#5ee6c8"
+               }
+              },
+              {
+               "type": "text",
+               "text": "{item.artist}",
+               "size": 12,
+               "color": "#9c98b8",
+               "lines": 1
+              }
+             ]
+            },
+            {
+             "type": "text",
+             "text": "{item.duration}",
+             "size": 12,
+             "color": "#9c98b8",
+             "lines": 1
+            }
+           ]
+          }
+         ]
+        }
+       }
+      ],
+      "clip": true
+     }
+    ],
+    "fill": "#0b0a14",
+    "radius": 12,
+    "stroke": "#4a4670",
+    "strokeWidth": 1,
+    "when": "=slide > 0.001",
+    "shadow": "#cc000000",
+    "shadowBlur": 18,
+    "translateY": "=(1.0 - slide) * height",
+    "styleRegular": {
+     "padding": 18
+    },
+    "landscape": {
+     "style": {
+      "position": "absolute",
+      "right": 0,
+      "bottom": 0,
+      "width": "46%",
+      "height": "100%",
+      "padding": 10,
+      "gap": 6
+     },
+     "translateX": "=(1.0 - slide) * width",
+     "translateY": 0
+    }
    }
   ],
   "safe": "both",
