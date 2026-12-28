@@ -1,0 +1,571 @@
+{
+ "format": 0,
+ "name": "Pulse Pads",
+ "program": "state float clock, last, period, conf, phase;\nout float lo, md, hi, stepNow, lock, bpm;\nvoid main() {\n    clock += dt;\n    lo = skin.decay(bass_beat ? 1.0 : 0.0, 0.86);\n    md = skin.decay(mid_beat ? 1.0 : 0.0, 0.84);\n    hi = skin.decay(treb_beat ? 1.0 : 0.0, 0.80);\n    if (skin.changed(artId)) { conf = 0.0; }\n    if (period > 0.0) { phase = mod(phase + dt / period, 16.0); }\n    float gap = clock - last;\n    if (bass_beat && gap > 0.25) {\n        last = clock;\n        if (gap < 2.0) {\n            float g = gap;\n            if (g > 0.70) { g = g * 0.5; }\n            if (g > 0.70) { g = g * 0.5; }\n            if (g < 0.35) { g = g * 2.0; }\n            if (period > 0.0 && abs(g - period) < 0.08 * period) {\n                period = mix(period, g, 0.15);\n                conf = min(conf + 1.0, 8.0);\n            } else {\n                conf = max(conf - 1.0, 0.0);\n                if (conf < 1.0) { period = g; }\n            }\n            if (conf >= 4.0) { phase = mod(phase - 0.3 * (phase - floor(phase + 0.5)), 16.0); }\n        }\n    }\n    lock = conf >= 4.0 && playing ? 1.0 : 0.0;\n    stepNow = floor(phase);\n    bpm = period > 0.0 ? 60.0 / period : 0.0;\n}",
+ "landscape": "root",
+ "root": {
+  "type": "box",
+  "style": {
+   "flex": 1,
+   "padding": 16,
+   "gap": 16,
+   "flexDirection": "column"
+  },
+  "children": [
+   {
+    "type": "box",
+    "style": {
+     "position": "absolute",
+     "left": 0,
+     "right": 0,
+     "top": 0,
+     "bottom": 0
+    },
+    "fill": "#16142a",
+    "fixed": true,
+    "bleed": true
+   },
+   {
+    "type": "box",
+    "style": {
+     "gap": 12,
+     "justifyContent": "center"
+    },
+    "children": [
+     {
+      "type": "box",
+      "style": {
+       "padding": 12,
+       "gap": 8
+      },
+      "children": [
+       {
+        "type": "box",
+        "style": {
+         "flexDirection": "row",
+         "gap": 12,
+         "alignItems": "center"
+        },
+        "children": [
+         {
+          "type": "art",
+          "radius": 6,
+          "style": {
+           "width": 64,
+           "height": 64
+          }
+         },
+         {
+          "type": "box",
+          "style": {
+           "flex": 1,
+           "minWidth": 0,
+           "gap": 4
+          },
+          "children": [
+           {
+            "type": "text",
+            "text": "{title}",
+            "size": 18,
+            "color": "#f4f1ff",
+            "lines": 1,
+            "weight": "600"
+           },
+           {
+            "type": "text",
+            "text": "{artist}",
+            "size": 13,
+            "color": "#9c98b8",
+            "lines": 1
+           },
+           {
+            "type": "text",
+            "text": "{=bpm > 0.5 ? floor(bpm + 0.5) : 0.0|0} BPM",
+            "size": 13,
+            "color": "#5ee6c8",
+            "lines": 1,
+            "font": "mono",
+            "opacity": "=0.3 + 0.7 * lock"
+           }
+          ]
+         }
+        ]
+       },
+       {
+        "type": "seekprint",
+        "color": "#ff6b5e",
+        "track": "#45415f",
+        "style": {
+         "height": 32
+        }
+       }
+      ],
+      "fill": "#07060d",
+      "radius": 10,
+      "stroke": "#4a4670",
+      "strokeWidth": 1
+     },
+     {
+      "type": "box",
+      "style": {
+       "flexDirection": "row",
+       "justifyContent": "space-between",
+       "alignItems": "center"
+      },
+      "children": [
+       {
+        "type": "button",
+        "action": "menu",
+        "label": "Menu",
+        "haptic": "tap",
+        "fill": "#2b2845",
+        "radius": 22.0,
+        "hovered": {
+         "fill": "#3d3961"
+        },
+        "style": {
+         "width": 44,
+         "height": 44,
+         "alignItems": "center",
+         "justifyContent": "center"
+        },
+        "children": [
+         {
+          "type": "icon",
+          "icon": "more",
+          "color": "#f4f1ff",
+          "opacity": 1,
+          "style": {
+           "position": "absolute",
+           "width": 22,
+           "height": 22
+          }
+         }
+        ]
+       },
+       {
+        "type": "button",
+        "action": "prev",
+        "label": "Previous",
+        "haptic": "tap",
+        "fill": "#2b2845",
+        "radius": 26.0,
+        "hovered": {
+         "fill": "#3d3961"
+        },
+        "style": {
+         "width": 52,
+         "height": 52,
+         "alignItems": "center",
+         "justifyContent": "center"
+        },
+        "children": [
+         {
+          "type": "icon",
+          "icon": "previous",
+          "color": "#f4f1ff",
+          "opacity": 1,
+          "style": {
+           "position": "absolute",
+           "width": 22,
+           "height": 22
+          }
+         }
+        ]
+       },
+       {
+        "type": "button",
+        "action": "toggle",
+        "label": "Play or pause",
+        "haptic": "tap",
+        "fill": "#2b2845",
+        "radius": 30.0,
+        "hovered": {
+         "fill": "#3d3961"
+        },
+        "style": {
+         "width": 60,
+         "height": 60,
+         "alignItems": "center",
+         "justifyContent": "center"
+        },
+        "children": [
+         {
+          "type": "icon",
+          "icon": "pause",
+          "color": "#f4f1ff",
+          "opacity": "=float(playing)",
+          "style": {
+           "position": "absolute",
+           "width": 22,
+           "height": 22
+          }
+         },
+         {
+          "type": "icon",
+          "icon": "play",
+          "color": "#f4f1ff",
+          "opacity": "=1.0 - float(playing)",
+          "style": {
+           "position": "absolute",
+           "width": 22,
+           "height": 22
+          }
+         }
+        ]
+       },
+       {
+        "type": "button",
+        "action": "next",
+        "label": "Next",
+        "haptic": "tap",
+        "fill": "#2b2845",
+        "radius": 26.0,
+        "hovered": {
+         "fill": "#3d3961"
+        },
+        "style": {
+         "width": 52,
+         "height": 52,
+         "alignItems": "center",
+         "justifyContent": "center"
+        },
+        "children": [
+         {
+          "type": "icon",
+          "icon": "next",
+          "color": "#f4f1ff",
+          "opacity": 1,
+          "style": {
+           "position": "absolute",
+           "width": 22,
+           "height": 22
+          }
+         }
+        ]
+       },
+       {
+        "type": "button",
+        "action": "shuffle",
+        "label": "Shuffle",
+        "haptic": "tap",
+        "fill": "#2b2845",
+        "radius": 22.0,
+        "hovered": {
+         "fill": "#3d3961"
+        },
+        "style": {
+         "width": 44,
+         "height": 44,
+         "alignItems": "center",
+         "justifyContent": "center"
+        },
+        "children": [
+         {
+          "type": "icon",
+          "icon": "shuffle",
+          "color": "#f4f1ff",
+          "opacity": "=shuffled ? 1.0 : 0.4",
+          "style": {
+           "position": "absolute",
+           "width": 22,
+           "height": 22
+          }
+         }
+        ]
+       }
+      ]
+     }
+    ],
+    "landscape": {
+     "style": {
+      "width": "44%"
+     }
+    }
+   },
+   {
+    "type": "box",
+    "style": {
+     "flex": 1,
+     "aspectRatio": 1,
+     "gap": 10,
+     "alignSelf": "center",
+     "width": "100%"
+    },
+    "children": [
+     {
+      "type": "box",
+      "style": {
+       "flex": 1,
+       "flexDirection": "row",
+       "gap": 10
+      },
+      "children": [
+       {
+        "type": "box",
+        "style": {
+         "flex": 1
+        },
+        "fill": "=skin.mixOk(#282541, #5ee6c8, max(hi, abs(stepNow - 12.0) < 0.5 ? lock : 0.0))",
+        "radius": 12,
+        "stroke": "#4a4670",
+        "strokeWidth": 1
+       },
+       {
+        "type": "box",
+        "style": {
+         "flex": 1
+        },
+        "fill": "=skin.mixOk(#282541, #5ee6c8, max(hi, abs(stepNow - 13.0) < 0.5 ? lock : 0.0))",
+        "radius": 12,
+        "stroke": "#4a4670",
+        "strokeWidth": 1
+       },
+       {
+        "type": "box",
+        "style": {
+         "flex": 1
+        },
+        "fill": "=skin.mixOk(#282541, #5ee6c8, max(hi, abs(stepNow - 14.0) < 0.5 ? lock : 0.0))",
+        "radius": 12,
+        "stroke": "#4a4670",
+        "strokeWidth": 1
+       },
+       {
+        "type": "box",
+        "style": {
+         "flex": 1
+        },
+        "fill": "=skin.mixOk(#282541, #5ee6c8, max(hi, abs(stepNow - 15.0) < 0.5 ? lock : 0.0))",
+        "radius": 12,
+        "stroke": "#4a4670",
+        "strokeWidth": 1
+       }
+      ]
+     },
+     {
+      "type": "box",
+      "style": {
+       "flex": 1,
+       "flexDirection": "row",
+       "gap": 10
+      },
+      "children": [
+       {
+        "type": "box",
+        "style": {
+         "flex": 1
+        },
+        "fill": "=skin.mixOk(#282541, #b58cff, max(md, abs(stepNow - 8.0) < 0.5 ? lock : 0.0))",
+        "radius": 12,
+        "stroke": "#4a4670",
+        "strokeWidth": 1
+       },
+       {
+        "type": "box",
+        "style": {
+         "flex": 1
+        },
+        "fill": "=skin.mixOk(#282541, #b58cff, max(md, abs(stepNow - 9.0) < 0.5 ? lock : 0.0))",
+        "radius": 12,
+        "stroke": "#4a4670",
+        "strokeWidth": 1
+       },
+       {
+        "type": "box",
+        "style": {
+         "flex": 1
+        },
+        "fill": "=skin.mixOk(#282541, #b58cff, max(md, abs(stepNow - 10.0) < 0.5 ? lock : 0.0))",
+        "radius": 12,
+        "stroke": "#4a4670",
+        "strokeWidth": 1
+       },
+       {
+        "type": "box",
+        "style": {
+         "flex": 1
+        },
+        "fill": "=skin.mixOk(#282541, #b58cff, max(md, abs(stepNow - 11.0) < 0.5 ? lock : 0.0))",
+        "radius": 12,
+        "stroke": "#4a4670",
+        "strokeWidth": 1
+       }
+      ]
+     },
+     {
+      "type": "box",
+      "style": {
+       "flex": 1,
+       "flexDirection": "row",
+       "gap": 10
+      },
+      "children": [
+       {
+        "type": "box",
+        "style": {
+         "flex": 1
+        },
+        "fill": "=skin.mixOk(#282541, #b58cff, max(md, abs(stepNow - 4.0) < 0.5 ? lock : 0.0))",
+        "radius": 12,
+        "stroke": "#4a4670",
+        "strokeWidth": 1
+       },
+       {
+        "type": "box",
+        "style": {
+         "flex": 1
+        },
+        "fill": "=skin.mixOk(#282541, #b58cff, max(md, abs(stepNow - 5.0) < 0.5 ? lock : 0.0))",
+        "radius": 12,
+        "stroke": "#4a4670",
+        "strokeWidth": 1
+       },
+       {
+        "type": "box",
+        "style": {
+         "flex": 1
+        },
+        "fill": "=skin.mixOk(#282541, #b58cff, max(md, abs(stepNow - 6.0) < 0.5 ? lock : 0.0))",
+        "radius": 12,
+        "stroke": "#4a4670",
+        "strokeWidth": 1
+       },
+       {
+        "type": "box",
+        "style": {
+         "flex": 1
+        },
+        "fill": "=skin.mixOk(#282541, #b58cff, max(md, abs(stepNow - 7.0) < 0.5 ? lock : 0.0))",
+        "radius": 12,
+        "stroke": "#4a4670",
+        "strokeWidth": 1
+       }
+      ]
+     },
+     {
+      "type": "box",
+      "style": {
+       "flex": 1,
+       "flexDirection": "row",
+       "gap": 10
+      },
+      "children": [
+       {
+        "type": "box",
+        "style": {
+         "flex": 1
+        },
+        "fill": "=skin.mixOk(#282541, #ff6b5e, max(lo, abs(stepNow - 0.0) < 0.5 ? lock : 0.0))",
+        "radius": 12,
+        "stroke": "#4a4670",
+        "strokeWidth": 1
+       },
+       {
+        "type": "box",
+        "style": {
+         "flex": 1
+        },
+        "fill": "=skin.mixOk(#282541, #ff6b5e, max(lo, abs(stepNow - 1.0) < 0.5 ? lock : 0.0))",
+        "radius": 12,
+        "stroke": "#4a4670",
+        "strokeWidth": 1
+       },
+       {
+        "type": "box",
+        "style": {
+         "flex": 1
+        },
+        "fill": "=skin.mixOk(#282541, #ff6b5e, max(lo, abs(stepNow - 2.0) < 0.5 ? lock : 0.0))",
+        "radius": 12,
+        "stroke": "#4a4670",
+        "strokeWidth": 1
+       },
+       {
+        "type": "box",
+        "style": {
+         "flex": 1
+        },
+        "fill": "=skin.mixOk(#282541, #ff6b5e, max(lo, abs(stepNow - 3.0) < 0.5 ? lock : 0.0))",
+        "radius": 12,
+        "stroke": "#4a4670",
+        "strokeWidth": 1
+       }
+      ]
+     }
+    ],
+    "contain": true,
+    "containAlign": "center"
+   }
+  ],
+  "safe": "both",
+  "landscape": {
+   "style": {
+    "flexDirection": "row"
+   }
+  }
+ },
+ "below": {
+  "type": "box",
+  "style": {
+   "padding": 16
+  },
+  "children": [
+   {
+    "type": "repeat",
+    "of": "queue",
+    "from": "next",
+    "item": {
+     "type": "button",
+     "action": "play",
+     "label": "Play",
+     "style": {},
+     "children": [
+      {
+       "type": "box",
+       "style": {
+        "flexDirection": "row",
+        "gap": 12,
+        "height": 48,
+        "alignItems": "center"
+       },
+       "children": [
+        {
+         "type": "art",
+         "image": "item",
+         "style": {
+          "width": 40,
+          "height": 40
+         }
+        },
+        {
+         "type": "box",
+         "style": {
+          "flex": 1,
+          "minWidth": 0
+         },
+         "children": [
+          {
+           "type": "text",
+           "text": "{item.title}",
+           "size": 14,
+           "color": "#f4f1ff",
+           "lines": 1
+          },
+          {
+           "type": "text",
+           "text": "{item.artist}",
+           "size": 12,
+           "color": "#9c98b8",
+           "lines": 1
+          }
+         ]
+        }
+       ]
+      }
+     ]
+    }
+   }
+  ]
+ }
+}
