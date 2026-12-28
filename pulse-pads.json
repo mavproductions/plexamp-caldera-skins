@@ -1,7 +1,10 @@
 {
  "format": 0,
  "name": "Pulse Pads",
- "program": "state float clock, last, period, conf, phase;\nout float lo, md, hi, stepNow, lock, bpm;\nvoid main() {\n    clock += dt;\n    lo = skin.decay(bass_beat ? 1.0 : 0.0, 0.86);\n    md = skin.decay(mid_beat ? 1.0 : 0.0, 0.84);\n    hi = skin.decay(treb_beat ? 1.0 : 0.0, 0.80);\n    if (skin.changed(artId)) { conf = 0.0; }\n    if (period > 0.0) { phase = mod(phase + dt / period, 16.0); }\n    float gap = clock - last;\n    if (bass_beat && gap > 0.25) {\n        last = clock;\n        if (gap < 2.0) {\n            float g = gap;\n            if (g > 0.70) { g = g * 0.5; }\n            if (g > 0.70) { g = g * 0.5; }\n            if (g < 0.35) { g = g * 2.0; }\n            if (period > 0.0 && abs(g - period) < 0.08 * period) {\n                period = mix(period, g, 0.15);\n                conf = min(conf + 1.0, 8.0);\n            } else {\n                conf = max(conf - 1.0, 0.0);\n                if (conf < 1.0) { period = g; }\n            }\n            if (conf >= 4.0) { phase = mod(phase - 0.3 * (phase - floor(phase + 0.5)), 16.0); }\n        }\n    }\n    lock = conf >= 4.0 && playing ? 1.0 : 0.0;\n    stepNow = floor(phase);\n    bpm = period > 0.0 ? 60.0 / period : 0.0;\n}",
+ "program": "state float clock, last, period, conf, phase;\nstate float hold;\nout float volShow, lo, md, hi, stepNow, lock, bpm;\nvoid main() {\n    if (skin.changed(volume)) { hold = 1.5; }\n    hold = max(hold - realDt, 0.0);\n    volShow = hold > 0.0 ? 1.0 : 0.0;\n    clock += dt;\n    lo = skin.decay(bass_beat ? 1.0 : 0.0, 0.86);\n    md = skin.decay(mid_beat ? 1.0 : 0.0, 0.84);\n    hi = skin.decay(treb_beat ? 1.0 : 0.0, 0.80);\n    if (skin.changed(artId)) { conf = 0.0; }\n    if (period > 0.0) { phase = mod(phase + dt / period, 16.0); }\n    float gap = clock - last;\n    if (bass_beat && gap > 0.25) {\n        last = clock;\n        if (gap < 2.0) {\n            float g = gap;\n            if (g > 0.70) { g = g * 0.5; }\n            if (g > 0.70) { g = g * 0.5; }\n            if (g < 0.35) { g = g * 2.0; }\n            if (period > 0.0 && abs(g - period) < 0.08 * period) {\n                period = mix(period, g, 0.15);\n                conf = min(conf + 1.0, 8.0);\n            } else {\n                conf = max(conf - 1.0, 0.0);\n                if (conf < 1.0) { period = g; }\n            }\n            if (conf >= 4.0) { phase = mod(phase - 0.3 * (phase - floor(phase + 0.5)), 16.0); }\n        }\n    }\n    lock = conf >= 4.0 && playing ? 1.0 : 0.0;\n    stepNow = floor(phase);\n    bpm = period > 0.0 ? 60.0 / period : 0.0;\n}",
+ "shaders": {
+  "lcd": "uniform shader image; half4 main(float2 p) { float2 c = floor(p / 2.0); half4 s = image.eval(c * 2.0 + 1.0); float l = dot(float3(s.rgb), float3(0.299, 0.587, 0.114)); float t = mod(c.x * 2.0 + c.y * 3.0, 4.0) / 4.0 + 0.125; return half4(half3(mix(float3(0.063, 0.082, 0.059), float3(0.788, 0.847, 0.741), step(t, l))), 1.0); }"
+ },
  "landscape": "root",
  "root": {
   "type": "box",
@@ -35,75 +38,315 @@
      {
       "type": "box",
       "style": {
-       "padding": 12,
-       "gap": 8
+       "flexDirection": "row",
+       "gap": 10,
+       "alignItems": "center"
       },
       "children": [
        {
         "type": "box",
         "style": {
-         "flexDirection": "row",
-         "gap": 12,
-         "alignItems": "center"
+         "flex": 1,
+         "minWidth": 0,
+         "padding": 10,
+         "gap": 8
         },
         "children": [
          {
-          "type": "art",
-          "radius": 6,
+          "type": "box",
           "style": {
-           "width": 64,
-           "height": 64
-          }
+           "flexDirection": "row",
+           "gap": 10,
+           "alignItems": "center"
+          },
+          "children": [
+           {
+            "type": "art",
+            "shader": "lcd",
+            "style": {
+             "width": 64,
+             "height": 64
+            }
+           },
+           {
+            "type": "box",
+            "style": {
+             "flex": 1,
+             "minWidth": 0,
+             "gap": 4
+            },
+            "children": [
+             {
+              "type": "text",
+              "text": "{title}",
+              "size": 16,
+              "color": "#c9d8bd",
+              "lines": 1,
+              "font": "pixel"
+             },
+             {
+              "type": "text",
+              "text": "{artist}",
+              "size": 16,
+              "color": "#93a188",
+              "lines": 1,
+              "font": "pixel"
+             },
+             {
+              "type": "text",
+              "text": "{=bpm > 0.5 ? floor(bpm + 0.5) : 0.0|0} BPM",
+              "size": 16,
+              "color": "#c9d8bd",
+              "lines": 1,
+              "font": "pixel",
+              "opacity": "=0.4 + 0.6 * lock"
+             }
+            ]
+           }
+          ]
          },
          {
           "type": "box",
           "style": {
-           "flex": 1,
-           "minWidth": 0,
-           "gap": 4
+           "height": 36
           },
           "children": [
            {
-            "type": "text",
-            "text": "{title}",
-            "size": 18,
-            "color": "#f4f1ff",
-            "lines": 1,
-            "weight": "600"
+            "type": "box",
+            "style": {
+             "position": "absolute",
+             "left": 0,
+             "right": 0,
+             "top": 0,
+             "bottom": 0,
+             "justifyContent": "center"
+            },
+            "children": [
+             {
+              "type": "seekprint",
+              "color": "#c9d8bd",
+              "track": "#4d5a47",
+              "style": {
+               "height": 32
+              }
+             }
+            ],
+            "opacity": "=1.0 - volShow",
+            "transition": 0.15
            },
            {
-            "type": "text",
-            "text": "{artist}",
-            "size": 13,
-            "color": "#9c98b8",
-            "lines": 1
-           },
-           {
-            "type": "text",
-            "text": "{=bpm > 0.5 ? floor(bpm + 0.5) : 0.0|0} BPM",
-            "size": 13,
-            "color": "#5ee6c8",
-            "lines": 1,
-            "font": "mono",
-            "opacity": "=0.3 + 0.7 * lock"
+            "type": "box",
+            "style": {
+             "position": "absolute",
+             "left": 0,
+             "right": 0,
+             "top": 0,
+             "bottom": 0,
+             "flexDirection": "row",
+             "alignItems": "center",
+             "gap": 8
+            },
+            "children": [
+             {
+              "type": "text",
+              "text": "VOL",
+              "size": 16,
+              "color": "#c9d8bd",
+              "lines": 1,
+              "font": "pixel"
+             },
+             {
+              "type": "box",
+              "style": {
+               "flex": 1,
+               "height": 8
+              },
+              "fill": "=volume > 0.0000 ? #c9d8bd : #2c3628"
+             },
+             {
+              "type": "box",
+              "style": {
+               "flex": 1,
+               "height": 9
+              },
+              "fill": "=volume > 0.0625 ? #c9d8bd : #2c3628"
+             },
+             {
+              "type": "box",
+              "style": {
+               "flex": 1,
+               "height": 10
+              },
+              "fill": "=volume > 0.1250 ? #c9d8bd : #2c3628"
+             },
+             {
+              "type": "box",
+              "style": {
+               "flex": 1,
+               "height": 11
+              },
+              "fill": "=volume > 0.1875 ? #c9d8bd : #2c3628"
+             },
+             {
+              "type": "box",
+              "style": {
+               "flex": 1,
+               "height": 12
+              },
+              "fill": "=volume > 0.2500 ? #c9d8bd : #2c3628"
+             },
+             {
+              "type": "box",
+              "style": {
+               "flex": 1,
+               "height": 13
+              },
+              "fill": "=volume > 0.3125 ? #c9d8bd : #2c3628"
+             },
+             {
+              "type": "box",
+              "style": {
+               "flex": 1,
+               "height": 14
+              },
+              "fill": "=volume > 0.3750 ? #c9d8bd : #2c3628"
+             },
+             {
+              "type": "box",
+              "style": {
+               "flex": 1,
+               "height": 15
+              },
+              "fill": "=volume > 0.4375 ? #c9d8bd : #2c3628"
+             },
+             {
+              "type": "box",
+              "style": {
+               "flex": 1,
+               "height": 16
+              },
+              "fill": "=volume > 0.5000 ? #c9d8bd : #2c3628"
+             },
+             {
+              "type": "box",
+              "style": {
+               "flex": 1,
+               "height": 17
+              },
+              "fill": "=volume > 0.5625 ? #c9d8bd : #2c3628"
+             },
+             {
+              "type": "box",
+              "style": {
+               "flex": 1,
+               "height": 18
+              },
+              "fill": "=volume > 0.6250 ? #c9d8bd : #2c3628"
+             },
+             {
+              "type": "box",
+              "style": {
+               "flex": 1,
+               "height": 19
+              },
+              "fill": "=volume > 0.6875 ? #c9d8bd : #2c3628"
+             },
+             {
+              "type": "box",
+              "style": {
+               "flex": 1,
+               "height": 20
+              },
+              "fill": "=volume > 0.7500 ? #c9d8bd : #2c3628"
+             },
+             {
+              "type": "box",
+              "style": {
+               "flex": 1,
+               "height": 21
+              },
+              "fill": "=volume > 0.8125 ? #c9d8bd : #2c3628"
+             },
+             {
+              "type": "box",
+              "style": {
+               "flex": 1,
+               "height": 22
+              },
+              "fill": "=volume > 0.8750 ? #c9d8bd : #2c3628"
+             },
+             {
+              "type": "box",
+              "style": {
+               "flex": 1,
+               "height": 23
+              },
+              "fill": "=volume > 0.9375 ? #c9d8bd : #2c3628"
+             },
+             {
+              "type": "text",
+              "text": "{=volume|percent}",
+              "size": 16,
+              "color": "#c9d8bd",
+              "lines": 1,
+              "font": "pixel"
+             }
+            ],
+            "opacity": "=volShow",
+            "transition": 0.15
            }
           ]
          }
-        ]
+        ],
+        "fill": "#10150f",
+        "radius": 4,
+        "stroke": "#5d6957",
+        "strokeWidth": 2
        },
        {
-        "type": "seekprint",
-        "color": "#ff6b5e",
-        "track": "#45415f",
+        "type": "dial",
+        "motion": "ring",
+        "inner": 0.1,
+        "targets": [
+         "volume"
+        ],
         "style": {
-         "height": 32
-        }
+         "width": 60,
+         "height": 60
+        },
+        "children": [
+         {
+          "type": "box",
+          "style": {
+           "position": "absolute",
+           "left": 0,
+           "right": 0,
+           "top": 0,
+           "bottom": 0
+          },
+          "children": [
+           {
+            "type": "box",
+            "style": {
+             "position": "absolute",
+             "left": 28,
+             "width": 4,
+             "top": 5,
+             "height": 18
+            },
+            "fill": "#f4f1ff",
+            "radius": 2
+           }
+          ],
+          "fill": "#2b2845",
+          "stroke": "#6a6594",
+          "strokeWidth": 3,
+          "radius": 30,
+          "rotate": "=(volume - 0.5) * 0.75"
+         }
+        ]
        }
-      ],
-      "fill": "#07060d",
-      "radius": 10,
-      "stroke": "#4a4670",
-      "strokeWidth": 1
+      ]
      },
      {
       "type": "box",
